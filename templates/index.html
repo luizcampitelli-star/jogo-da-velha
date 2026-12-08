@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Jogo da Velha</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 20px;
+        }
+
+        h1 {
+            margin-bottom: 8px;
+            font-size: 1.9rem;
+        }
+
+        .subtitle {
+            color: #94a3b8;
+            margin-bottom: 24px;
+        }
+
+        .players {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .players input {
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            background: #1e293b;
+            color: #f8fafc;
+            font-size: 1rem;
+            width: 160px;
+        }
+
+        .players input:focus {
+            outline: none;
+            border-color: #38bdf8;
+        }
+
+        #status {
+            margin-bottom: 16px;
+            font-size: 1.2rem;
+            color: #94a3b8;
+            min-height: 1.6em;
+        }
+
+        #board {
+            display: grid;
+            grid-template-columns: repeat(3, 100px);
+            grid-template-rows: repeat(3, 100px);
+            gap: 10px;
+            margin-bottom: 24px;
+        }
+
+        .cell {
+            background: #1e293b;
+            border: none;
+            border-radius: 14px;
+            font-size: 2.8rem;
+            font-weight: 700;
+            color: #f8fafc;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .cell:hover:not(:disabled) {
+            background: #334155;
+        }
+
+        .cell:disabled {
+            cursor: default;
+        }
+
+        .x {
+            color: #38bdf8;
+        }
+
+        .o {
+            color: #f472b6;
+        }
+
+        .winner-cell {
+            background: #334155 !important;
+            box-shadow: 0 0 0 3px #22c55e;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        button.action {
+            padding: 12px 22px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        #reset {
+            background: #38bdf8;
+            color: #0f172a;
+        }
+
+        #reset:hover {
+            background: #7dd3fc;
+        }
+
+        #btn-placar {
+            background: #22c55e;
+            color: #0f172a;
+        }
+
+        #btn-placar:hover {
+            background: #4ade80;
+        }
+
+        #btn-historico {
+            background: #a78bfa;
+            color: #0f172a;
+        }
+
+        #btn-historico:hover {
+            background: #c4b5fd;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 20px;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: #1e293b;
+            border-radius: 16px;
+            padding: 24px;
+            max-width: 500px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-content h2 {
+            margin-bottom: 16px;
+        }
+
+        .modal-content table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .modal-content th,
+        .modal-content td {
+            padding: 10px 8px;
+            text-align: left;
+            border-bottom: 1px solid #334155;
+        }
+
+        .modal-content th {
+            color: #94a3b8;
+        }
+
+        .close-btn {
+            margin-top: 18px;
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            background: #475569;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Jogo da Velha</h1>
+    <p class="subtitle">Com banco de dados</p>
+
+    <div class="players">
+        <input type="text" id="nomeX" placeholder="Jogador X" value="Jogador X">
+        <input type="text" id="nomeO" placeholder="Jogador O" value="Jogador O">
+    </div>
+
+    <p id="status">Vez de X</p>
+    <div id="board"></div>
+
+    <div class="buttons">
+        <button class="action" id="reset">Reiniciar</button>
+        <button class="action" id="btn-placar">Placar</button>
+        <button class="action" id="btn-historico">Histórico</button>
+    </div>
+
+    <!-- Modal Placar -->
+    <div class="modal" id="modal-placar">
+        <div class="modal-content">
+            <h2>Placar Geral</h2>
+            <div id="conteudo-placar"></div>
+            <button class="close-btn" onclick="fecharModal('modal-placar')">Fechar</button>
+        </div>
+    </div>
+
+    <!-- Modal Histórico -->
+    <div class="modal" id="modal-historico">
+        <div class="modal-content">
+            <h2>Últimas Partidas</h2>
+            <div id="conteudo-historico"></div>
+            <button class="close-btn" onclick="fecharModal('modal-historico')">Fechar</button>
+        </div>
+    </div>
+
+    <script>
+        const boardEl = document.getElementById("board");
+        const statusEl = document.getElementById("status");
+        const resetBtn = document.getElementById("reset");
+        const nomeXInput = document.getElementById("nomeX");
+        const nomeOInput = document.getElementById("nomeO");
+
+        const wins = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8],
+            [0, 3, 6], [1, 4, 7], [2, 5, 8],
+            [0, 4, 8], [2, 4, 6]
+        ];
+
+        let cells = [];
+        let turn = "X";
+        let over = false;
+        let buttons = [];
+
+        function start() {
+            cells = Array(9).fill("");
+            turn = "X";
+            over = false;
+            statusEl.textContent = "Vez de X";
+            boardEl.innerHTML = "";
+            buttons = [];
+
+            for (let i = 0; i < 9; i++) {
+                const btn = document.createElement("button");
+                btn.className = "cell";
+                btn.addEventListener("click", () => play(i));
+                boardEl.appendChild(btn);
+                buttons.push(btn);
+            }
+        }
+
+        function getWinner() {
+            for (const [a, b, c] of wins) {
+                if (cells[a] && cells[a] === cells[b] && cells[a] === cells[c]) {
+                    return { player: cells[a], combo: [a, b, c] };
+                }
+            }
+            if (cells.every(c => c !== "")) return { player: "Empate", combo: null };
+            return null;
+        }
+
+        async function salvarPartida(vencedor) {
+            const jogador_x = nomeXInput.value.trim() || "Jogador X";
+            const jogador_o = nomeOInput.value.trim() || "Jogador O";
+
+            try {
+                await fetch("/api/salvar_partida", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        jogador_x,
+                        jogador_o,
+                        vencedor: vencedor === "Empate" ? "Empate" : (vencedor === "X" ? jogador_x : jogador_o)
+                    })
+                });
+            } catch (e) {
+                console.error("Erro ao salvar partida:", e);
+            }
+        }
+
+        function play(i) {
+            if (over || cells[i] !== "") return;
+
+            cells[i] = turn;
+            buttons[i].textContent = turn;
+            buttons[i].classList.add(turn.toLowerCase());
+            buttons[i].disabled = true;
+
+            const result = getWinner();
+
+            if (result) {
+                over = true;
+                buttons.forEach(b => b.disabled = true);
+
+                if (result.player === "Empate") {
+                    statusEl.textContent = "Empate!";
+                    salvarPartida("Empate");
+                } else {
+                    const nomeVencedor = result.player === "X" ? (nomeXInput.value.trim() || "Jogador X") : (nomeOInput.value.trim() || "Jogador O");
+                    statusEl.textContent = `${nomeVencedor} venceu!`;
+                    result.combo.forEach(idx => buttons[idx].classList.add("winner-cell"));
+                    salvarPartida(result.player);
+                }
+            } else {
+                turn = turn === "X" ? "O" : "X";
+                statusEl.textContent = "Vez de " + turn;
+            }
+        }
+
+        async function mostrarPlacar() {
+            const res = await fetch("/api/placar");
+            const dados = await res.json();
+            const container = document.getElementById("conteudo-placar");
+
+            if (dados.length === 0) {
+                container.innerHTML = "<p>Nenhum jogador ainda.</p>";
+            } else {
+                let html = `<table>
+          <tr><th>Nome</th><th>Vitórias</th><th>Derrotas</th><th>Empates</th></tr>`;
+                dados.forEach(j => {
+                    html += `<tr>
+            <td>${j.nome}</td>
+            <td>${j.vitorias}</td>
+            <td>${j.derrotas}</td>
+            <td>${j.empates}</td>
+          </tr>`;
+                });
+                html += "</table>";
+                container.innerHTML = html;
+            }
+            document.getElementById("modal-placar").classList.add("show");
+        }
+
+        async function mostrarHistorico() {
+            const res = await fetch("/api/historico");
+            const dados = await res.json();
+            const container = document.getElementById("conteudo-historico");
+
+            if (dados.length === 0) {
+                container.innerHTML = "<p>Nenhuma partida registrada.</p>";
+            } else {
+                let html = `<table>
+          <tr><th>Data</th><th>X</th><th>O</th><th>Vencedor</th></tr>`;
+                dados.forEach(p => {
+                    html += `<tr>
+            <td>${p.data}</td>
+            <td>${p.jogador_x}</td>
+            <td>${p.jogador_o}</td>
+            <td>${p.vencedor}</td>
+          </tr>`;
+                });
+                html += "</table>";
+                container.innerHTML = html;
+            }
+            document.getElementById("modal-historico").classList.add("show");
+        }
+
+        function fecharModal(id) {
+            document.getElementById(id).classList.remove("show");
+        }
+
+        resetBtn.addEventListener("click", start);
+        document.getElementById("btn-placar").addEventListener("click", mostrarPlacar);
+        document.getElementById("btn-historico").addEventListener("click", mostrarHistorico);
+
+        start();
+    </script>
+</body>
+
+</html>
